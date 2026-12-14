@@ -34,10 +34,10 @@ import {
   BACK_TO_RUNS_LABEL,
   CANCEL_RUN_DIALOG_TITLE,
   CANCEL_RUN_LABEL,
+  getTaskRunTriggerLabel,
   KEEP_RUN_LABEL,
   RUN_AS_LABEL,
   TASK_RUN_FIELD_LABELS,
-  TASK_RUN_TRIGGER_LABELS,
 } from '../utils/constants'
 import TaskRunEventTimeline from './TaskRunEventTimeline'
 import { getTaskRunPath, getTaskRunsPath } from './taskRunPaths'
@@ -214,7 +214,7 @@ export function TaskRunDetail(props: TaskRunDetailProps) {
           >
             {run.trigger && (
               <Field label={TASK_RUN_FIELD_LABELS.trigger}>
-                {TASK_RUN_TRIGGER_LABELS[run.trigger]}
+                {getTaskRunTriggerLabel(run)}
               </Field>
             )}
             {run.submittedBy && (

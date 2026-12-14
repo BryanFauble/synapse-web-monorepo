@@ -341,6 +341,15 @@ export const TASK_RUN_TRIGGER_LABELS: Record<TaskRunTrigger, string> = {
   SUBMISSION: 'Submission',
   ON_COMPLETED: 'Input run completed',
   MANUAL: 'Started manually',
+  CLIENT: 'Started by its executor',
+}
+
+/** How a run started; a CLIENT run names the executor whose OAuth client started it. */
+export function getTaskRunTriggerLabel({ trigger, executorId }: TaskRun) {
+  if (trigger === TaskRunTrigger.CLIENT && executorId) {
+    return `Started by ${executorId}`
+  }
+  return trigger ? TASK_RUN_TRIGGER_LABELS[trigger] : undefined
 }
 
 /** Labels of the run fields that the lists of runs and a run's detail show. */

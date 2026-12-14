@@ -18704,6 +18704,49 @@
         }
       }
     },
+    "/repo/v1/curation/task/{taskId}/consent": {
+      "get": {
+        "tags": ["Curation Task Services"],
+        "operationId": "get-/repo/v1/curation/task/{taskId}/consent",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "description": "the ID of the task",
+            "schema": { "type": "number" }
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "the task's consents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorConsentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Curation Task Services"],
+        "operationId": "delete-/repo/v1/curation/task/{taskId}/consent",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "description": "the ID of the task",
+            "schema": { "type": "number" }
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Void" } }
+      }
+    },
     "/repo/v1/curation/run/list": {
       "post": {
         "tags": ["Curation Task Services"],
@@ -25892,9 +25935,15 @@
             "type": "string",
             "description": "The ID of the TaskExecutorRegistration that runs this task."
           },
+          "delegatedExecutorIds": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Optional. The IDs of the executors whose tasks this task's runs may save as the run-as user, at most 10.",
+            "maxItems": 10
+          },
           "runAsPrincipalId": {
             "type": "integer",
-            "description": "The principal ID of the user the executor acts as. Only that user may save this value, with their own credentials rather than an executor's access token, and saving it records their consent for the executor.",
+            "description": "The principal ID of the user the executor acts as. Only that user may save this value, with their own credentials rather than an executor's access token, and saving it records their consent, bound to this task, for its executor and each of its delegated executors.",
             "format": "int32"
           },
           "inputTaskId": {
@@ -25917,7 +25966,7 @@
             "description": "Optional. The principal ID of a user or team that Synapse messages, with the run-as user, when a run of this task needs attention or its next task can't be created."
           }
         },
-        "description": "The properties of a task that a registered executor runs, either when a run of the task named by inputTaskId completes or when the run-as user starts it.",
+        "description": "The properties of a task that a registered executor runs, when a run of the task named by inputTaskId completes, when the run-as user starts it, or when the executor's own OAuth client starts it.",
         "required": ["concreteType"]
       },
       "org.sagebionetworks.repo.model.dataaccess.schema.FormTemplateReference": {
@@ -26324,7 +26373,7 @@
           "trigger": {
             "type": "string",
             "description": "What started a TaskRun.",
-            "enum": ["SUBMISSION", "ON_COMPLETED", "MANUAL"]
+            "enum": ["SUBMISSION", "ON_COMPLETED", "MANUAL", "CLIENT"]
           },
           "submittedBy": {
             "type": "string",
@@ -26399,6 +26448,11 @@
             "type": "integer",
             "description": "The longest this run may go without a change while RUNNING before it needs attention, the heartbeatSeconds of its task when the run was created.",
             "format": "int32"
+          },
+          "externalReference": {
+            "type": "string",
+            "description": "Optional. For a CLIENT run, what its caller names as the run's cause, at most 256 characters.",
+            "maxLength": 256
           }
         },
         "description": "One execution of a curation task by its executor, acting as the run-as user."
@@ -34798,7 +34852,7 @@
       },
       "org.sagebionetworks.repo.model.curation.execution.TaskRunTrigger": {
         "type": "string",
-        "enum": ["SUBMISSION", "ON_COMPLETED", "MANUAL"]
+        "enum": ["SUBMISSION", "ON_COMPLETED", "MANUAL", "CLIENT"]
       },
       "org.sagebionetworks.repo.model.dataaccess.SortDirection": {
         "type": "string",
@@ -35992,6 +36046,52 @@
           }
         },
         "description": "A single page of a curation task's runs, newest first."
+      },
+      "org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "integer",
+            "description": "The ID of the task the consent is bound to.",
+            "format": "int32"
+          },
+          "principalId": {
+            "type": "string",
+            "description": "The principal ID of the user who gave the consent, the task's run-as user."
+          },
+          "executorId": {
+            "type": "string",
+            "description": "The ID of the executor that may act as the user for the task's runs."
+          },
+          "grantedOn": {
+            "type": "string",
+            "description": "When the consent was given, or last renewed by a save of the task."
+          },
+          "expiresOn": {
+            "type": "string",
+            "description": "When the consent expires: 365 days after grantedOn, or, for a consent derived from another task's, its source's expiresOn."
+          },
+          "sourceTaskId": {
+            "type": "integer",
+            "description": "Optional. The ID of the task whose consent this one derives from. A derived consent is live only while its source is.",
+            "format": "int32"
+          }
+        },
+        "description": "A run-as user's consent, bound to one task, for one executor to act as them for the task's runs."
+      },
+      "org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorConsentResponse": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent",
+              "description": "A run-as user's consent, bound to one task, for one executor to act as them for the task's runs."
+            },
+            "description": "The task's consents."
+          }
+        },
+        "description": "The consents bound to a curation task."
       },
       "org.sagebionetworks.repo.model.curation.execution.TaskRunEvent": {
         "type": "object",
@@ -37558,7 +37658,7 @@
           "trigger": {
             "type": "string",
             "description": "What started a TaskRun.",
-            "enum": ["SUBMISSION", "ON_COMPLETED", "MANUAL"]
+            "enum": ["SUBMISSION", "ON_COMPLETED", "MANUAL", "CLIENT"]
           },
           "submittedBy": {
             "type": "string",

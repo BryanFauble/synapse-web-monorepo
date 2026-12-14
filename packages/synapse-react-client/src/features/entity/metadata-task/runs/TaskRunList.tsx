@@ -7,7 +7,7 @@ import {
 } from '@/synapse-queries/curation/task/useTaskRun'
 import { useGetCurrentUserProfile } from '@/synapse-queries/user/useUserBundle'
 import { formatOptionalDate } from '@/utils/functions/DateFormatter'
-import { Alert, Box, Button, Stack } from '@mui/material'
+import { Alert, Box, Button, Stack, Typography } from '@mui/material'
 import {
   CurationTask,
   instanceOfExternalExecutionTaskProperties,
@@ -15,10 +15,10 @@ import {
 import { useNavigate } from 'react-router'
 import TaskFormHeader from '../create-task/TaskFormHeader'
 import {
+  getTaskRunTriggerLabel,
   NO_TASK_RUNS_MESSAGE,
   START_RUN_LABEL,
   TASK_RUN_FIELD_LABELS,
-  TASK_RUN_TRIGGER_LABELS,
   TASK_RUNS_LOAD_ERROR_TITLE,
   TASK_RUNS_PAGE_TITLE,
 } from '../utils/constants'
@@ -38,10 +38,16 @@ const columns = [
     header: props => (
       <ColumnHeader {...props} title={TASK_RUN_FIELD_LABELS.trigger} />
     ),
-    cell: ({ getValue }) => {
-      const trigger = getValue()
-      return trigger ? TASK_RUN_TRIGGER_LABELS[trigger] : null
-    },
+    cell: ({ row }) => (
+      <Stack>
+        {getTaskRunTriggerLabel(row.original)}
+        {row.original.externalReference && (
+          <Typography variant="smallText1" sx={{ color: 'text.secondary' }}>
+            {row.original.externalReference}
+          </Typography>
+        )}
+      </Stack>
+    ),
     enableColumnFilter: false,
   }),
   taskRunColumns.submittedBy,

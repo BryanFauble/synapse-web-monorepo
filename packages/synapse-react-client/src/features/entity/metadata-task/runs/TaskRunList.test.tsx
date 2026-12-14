@@ -98,6 +98,26 @@ describe('TaskRunList', () => {
     }
   })
 
+  it("names the executor that started a CLIENT run, with the run's external reference", async () => {
+    const externalReference =
+      'Sage-Bionetworks-IT/rapid-infra@0a1b2c3 by octocat'
+    const clientRun = createMockTaskRun({
+      trigger: TaskRunTrigger.CLIENT,
+      executorId: 'rapid-infra-apply',
+      externalReference,
+    })
+    server.use(...getTaskRunHandlers({ runs: [clientRun] }))
+
+    // call under test
+    renderRuns(createMockExternalExecutionTaskBundle())
+
+    await screen.findByRole('link', { name: String(clientRun.runId) })
+    // The first row is the header.
+    const row = within(screen.getAllByRole('row')[1])
+    row.getByText('Started by rapid-infra-apply')
+    row.getByText(externalReference)
+  })
+
   it('pages through the runs', async () => {
     server.use(...getTaskRunHandlers({ runs, pageSize: 3 }))
     const user = renderRuns()
