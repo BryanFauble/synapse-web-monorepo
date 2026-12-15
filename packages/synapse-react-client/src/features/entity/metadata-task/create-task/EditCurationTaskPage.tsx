@@ -1,7 +1,7 @@
 import { ErrorBanner } from '@/components/error/ErrorBanner'
 import { SynapseSpinner } from '@/components/LoadingScreen/LoadingScreen'
 import { useGetCurationTask } from '@/synapse-queries/curation/task/useCurationTask'
-import { Alert, Button, Stack } from '@mui/material'
+import { Button, Stack } from '@mui/material'
 import {
   CurationTask,
   instanceOfExternalExecutionTaskProperties,
@@ -13,13 +13,12 @@ import {
   VIEW_RUNS_LABEL,
   EDIT_CURATION_TASK_PAGE_DESCRIPTION,
   EDIT_CURATION_TASK_PAGE_TITLE,
-  EXTERNAL_EXECUTION_TASK_READ_ONLY_MESSAGE,
   INVALID_TASK_ID_MESSAGE,
 } from '../utils/constants'
 import { getCurateTaskConcreteType } from '../utils/types'
 import ComputeTaskForm from './ComputeTaskForm'
 import CurateTaskForm from './CurateTaskForm'
-import TaskFormHeader from './TaskFormHeader'
+import ExternalExecutionTaskForm from './ExternalExecutionTaskForm'
 import UploadTaskForm from './UploadTaskForm'
 
 function getFormComponent(task: CurationTask) {
@@ -30,10 +29,8 @@ function getFormComponent(task: CurationTask) {
   if (properties && instanceOfUploadTaskProperties(properties)) {
     return UploadTaskForm
   }
-  // Saving an External Execution task records its run-as user's consent to its executor again, and
-  // no form shows that consent, so such a task has no form.
   if (properties && instanceOfExternalExecutionTaskProperties(properties)) {
-    return undefined
+    return ExternalExecutionTaskForm
   }
   return ComputeTaskForm
 }
@@ -51,9 +48,9 @@ function hasRuns(task: CurationTask) {
 /**
  * Page for editing an existing curation task, reached via `edit/:taskId` on a host page's router (see
  * `getMetadataTasksRoutes`/`curatorDashboardRoutes`). Fetches the task and dispatches to
- * `CurateTaskForm`, `UploadTaskForm` or `ComputeTaskForm` based on the task's category (falling back to
- * `ComputeTaskForm`, which handles the "unrecognized category" case, for any task that is none of these).
- * An External Execution task is shown read-only.
+ * `CurateTaskForm`, `UploadTaskForm`, `ExternalExecutionTaskForm` or `ComputeTaskForm` based on the
+ * task's category (falling back to `ComputeTaskForm`, which handles the "unrecognized category" case,
+ * for any task that is none of these).
  */
 export default function EditCurationTaskPage() {
   const { taskId } = useParams<{ taskId: string }>()
@@ -90,18 +87,6 @@ export default function EditCurationTaskPage() {
       {VIEW_RUNS_LABEL}
     </Button>
   )
-  if (FormComponent == null) {
-    return (
-      <Stack sx={{ gap: 3 }}>
-        <TaskFormHeader onExit={exit} pageTitle={task.dataType} />
-        {viewRunsButton}
-        <Alert severity="info">
-          {EXTERNAL_EXECUTION_TASK_READ_ONLY_MESSAGE}
-        </Alert>
-      </Stack>
-    )
-  }
-
   return (
     <Stack sx={{ gap: 2 }}>
       {viewRunsButton}

@@ -1,8 +1,10 @@
 import {
   createMockExternalExecutionTaskBundle,
+  createMockNextTaskExecutorExchangePolicy,
   createMockUploadTaskBundle,
   MOCK_CURATION_TASK_ASSIGNEE_PRINCIPAL_ID,
   MOCK_CURATION_TASK_ID,
+  MOCK_NEXT_TASK_EXECUTOR_ID,
 } from '@/mocks/curation/mockCurationTask'
 import {
   getCurationTaskHandlers,
@@ -26,10 +28,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { TASK_RUNS_ROUTE } from '../runs/taskRunPaths'
-import {
-  EXTERNAL_EXECUTION_TASK_READ_ONLY_MESSAGE,
-  VIEW_RUNS_LABEL,
-} from '../utils/constants'
+import { VIEW_RUNS_LABEL } from '../utils/constants'
 import EditCurationTaskPage from './EditCurationTaskPage'
 
 vi.mock('@/synapse-queries/curation/task/useCurationTask', () => ({
@@ -215,9 +214,15 @@ describe('EditCurationTaskPage', () => {
     expect(await screen.findByText('RAPID Intake')).toBeInTheDocument()
   })
 
-  it('shows an External Execution task read-only, since saving it would record consent unseen', async () => {
+  it('renders the External Execution form prefilled once an External Execution task loads', async () => {
     const bundle = createMockExternalExecutionTaskBundle()
     await serveCurationTask(bundle)
+    server.use(
+      ...getTaskExecutorHandlers(),
+      ...getOAuthClientExchangePolicyHandlers({
+        policies: [createMockNextTaskExecutorExchangePolicy()],
+      }),
+    )
 
     // call under test
     render(
@@ -230,13 +235,15 @@ describe('EditCurationTaskPage', () => {
     )
 
     expect(
-      await screen.findByText(EXTERNAL_EXECUTION_TASK_READ_ONLY_MESSAGE),
+      await screen.findByRole('heading', { name: /edit task/i }),
     ).toBeInTheDocument()
-    screen.getByRole('heading', { name: bundle.task!.dataType })
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: /save/i }),
-    ).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/task name/i)).toHaveValue(
+      bundle.task!.dataType,
+    )
+    expect(screen.getByRole('textbox', { name: /^executor id/i })).toHaveValue(
+      MOCK_NEXT_TASK_EXECUTOR_ID,
+    )
+    expect(await screen.findByText('RAPID Sample Sheet')).toBeInTheDocument()
   })
 
   it.each<[string, TaskBundle, boolean]>([
@@ -265,7 +272,7 @@ describe('EditCurationTaskPage', () => {
       { wrapper: createWrapper() },
     )
 
-    await screen.findByRole('heading', { name: /edit task|qc:/i })
+    await screen.findByRole('heading', { name: /edit task/i })
     expect(
       screen.queryByRole('button', { name: VIEW_RUNS_LABEL }) != null,
     ).toBe(offersRuns)

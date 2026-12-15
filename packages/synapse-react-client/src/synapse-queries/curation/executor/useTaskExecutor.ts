@@ -1,4 +1,5 @@
 import { KeyFactory } from '@/synapse-queries/KeyFactory'
+import { SynapseQueriesContext } from '@/synapse-queries/types'
 import { useSynapseContext } from '@/utils/context/SynapseContext'
 import {
   ListTaskExecutorResponse,
@@ -18,6 +19,20 @@ import {
   UseQueryOptions,
 } from '@tanstack/react-query'
 
+/** The query of an executor's registration, for `useQuery` or `useQueries`. */
+export function getTaskExecutorQuery(
+  executorId: string,
+  context: Pick<SynapseQueriesContext, 'keyFactory' | 'synapseClient'>,
+) {
+  return {
+    queryKey: context.keyFactory.getTaskExecutorKey(executorId),
+    queryFn: () =>
+      context.synapseClient.curationTaskServicesClient.getRepoV1CurationExecutorExecutorId(
+        { executorId },
+      ),
+  }
+}
+
 /** Gets an executor's registration. Any signed-in user may read one. */
 export function useGetTaskExecutor<TData = TaskExecutorRegistration>(
   executorId: string,
@@ -25,14 +40,10 @@ export function useGetTaskExecutor<TData = TaskExecutorRegistration>(
     UseQueryOptions<TaskExecutorRegistration, SynapseClientError, TData>
   >,
 ) {
-  const { synapseClient, keyFactory } = useSynapseContext()
+  const synapseContext = useSynapseContext()
   return useQuery({
     ...options,
-    queryKey: keyFactory.getTaskExecutorKey(executorId),
-    queryFn: () =>
-      synapseClient.curationTaskServicesClient.getRepoV1CurationExecutorExecutorId(
-        { executorId },
-      ),
+    ...getTaskExecutorQuery(executorId, synapseContext),
   })
 }
 

@@ -308,9 +308,35 @@ export function getRunAsConsentLabel(
 }
 export const RUN_AS_REPLACED_WARNING =
   'This task runs as another user. Saving it makes you the run-as user in their place.'
+/** How long a run-as user's consent to a task's executors lasts from each save of the task. */
+export const RUN_AS_CONSENT_LIFETIME_DAYS = 365
 
-export const EXTERNAL_EXECUTION_TASK_READ_ONLY_MESSAGE =
-  "External Execution tasks are created by their input task's runs and can't be edited here."
+export const EXTERNAL_EXECUTION_EXECUTOR_ID_LABEL = 'Executor ID'
+export const EXTERNAL_EXECUTION_EXECUTOR_ID_DESCRIPTION =
+  'The ID of the registered executor that runs this task.'
+/** The most delegated executors the server accepts on an External Execution task. */
+export const MAX_DELEGATED_EXECUTORS = 10
+export const DELEGATED_EXECUTOR_ID_LABEL = 'Delegated Executor ID'
+export const DELEGATED_EXECUTOR_ID_DESCRIPTION =
+  "The ID of a registered executor whose tasks this task's runs may save as you."
+export const ADD_DELEGATED_EXECUTOR_LABEL = 'Add Delegated Executor'
+export const REMOVE_DELEGATED_EXECUTOR_LABEL = 'Remove delegated executor'
+/**
+ * The consent a data manager gives on saving an External Execution task, given each executor's
+ * "<executor> acting as me with <scopes>" phrase.
+ */
+export function getExternalExecutionConsentLabel(
+  executorConsent: string,
+  delegatedExecutorConsents: string[],
+) {
+  const delegatedConsent = new Intl.ListFormat('en', {
+    type: 'conjunction',
+  }).format(delegatedExecutorConsents.map(consent => `to ${consent}`))
+  const consent = delegatedExecutorConsents.length
+    ? `I consent to ${executorConsent} for this task's runs, and ${delegatedConsent} for the runs of the tasks it creates`
+    : `I consent to ${executorConsent} for this task's runs`
+  return `${consent}. My consent lasts ${RUN_AS_CONSENT_LIFETIME_DAYS} days, and each save of this task renews it.`
+}
 
 // Task runs
 

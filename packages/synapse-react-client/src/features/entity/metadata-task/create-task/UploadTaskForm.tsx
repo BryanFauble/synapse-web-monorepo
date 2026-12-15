@@ -4,7 +4,6 @@ import { VersionSelectionType } from '@/components/EntityFinder/VersionSelection
 import FieldDescription from '@/components/FieldDescription'
 import JsonSchemaIdTextField from '@/components/JsonSchema/JsonSchemaPicker/JsonSchemaIdTextField'
 import { TextField } from '@/components/TextField'
-import { UserBadge } from '@/components/UserCard/UserBadge'
 import UserSearchBox from '@/components/UserSearchBox/UserSearchBox'
 import { useGetCurrentUserProfile } from '@/synapse-queries/user/useUserBundle'
 import {
@@ -14,7 +13,6 @@ import {
   FormControlLabel,
   InputLabel,
   Stack,
-  Typography,
 } from '@mui/material'
 import { EntityType } from '@sage-bionetworks/synapse-client'
 import { TYPE_FILTER } from '@sage-bionetworks/synapse-types'
@@ -30,10 +28,6 @@ import {
   NEXT_TASK_EXECUTOR_ID_DESCRIPTION,
   NEXT_TASK_EXECUTOR_ID_LABEL,
   NEXT_TASK_TOGGLE_LABEL,
-  RUN_AS_CONSENT_UNAVAILABLE_LABEL,
-  RUN_AS_DESCRIPTION,
-  RUN_AS_LABEL,
-  RUN_AS_REPLACED_WARNING,
   TASK_ID_FIELD_INVALID_ERROR_MESSAGE,
   UPLOAD_DATA_FOLDER_DESCRIPTION,
   UPLOAD_DATA_FOLDER_LABEL,
@@ -60,6 +54,7 @@ import {
 import CommonTaskFields from './CommonTaskFields'
 import { ComputeTaskFormProps } from './ComputeTaskForm'
 import ProjectSelectorField from './ProjectSelectorField'
+import RunAsConsentField from './RunAsConsentField'
 import TaskExecutorField from './TaskExecutorField'
 import TaskFormActions from './TaskFormActions'
 import TaskFormHeader from './TaskFormHeader'
@@ -344,29 +339,11 @@ export default function UploadTaskForm(props: UploadTaskFormProps) {
           )}
         </Stack>
 
-        <Stack sx={{ gap: 1 }}>
-          <Typography variant="label" component="p">
-            {RUN_AS_LABEL}
-          </Typography>
-          <FieldDescription>{RUN_AS_DESCRIPTION}</FieldDescription>
-          <UserBadge userId={runAsPrincipalId} disableLink />
-          {upload.initialRunAsPrincipalId != null &&
-            runAsPrincipalId != null &&
-            upload.initialRunAsPrincipalId.toString() !== runAsPrincipalId && (
-              <Alert severity="warning">{RUN_AS_REPLACED_WARNING}</Alert>
-            )}
-          <FormControlLabel
-            control={
-              <Checkbox
-                required
-                checked={upload.hasConsented}
-                disabled={upload.consentLabel == null}
-                onChange={e => upload.setHasConsented(e.target.checked)}
-              />
-            }
-            label={upload.consentLabel ?? RUN_AS_CONSENT_UNAVAILABLE_LABEL}
-          />
-        </Stack>
+        <RunAsConsentField
+          consent={upload.consent}
+          runAsPrincipalId={runAsPrincipalId}
+          initialRunAsPrincipalId={upload.initialRunAsPrincipalId}
+        />
 
         {form.error && (
           <Alert severity="error">

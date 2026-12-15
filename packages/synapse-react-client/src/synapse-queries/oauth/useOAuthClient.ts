@@ -1,5 +1,6 @@
 import SynapseClient from '@/synapse-client'
 import { allowNotFoundError } from '@/synapse-client/SynapseClientUtils'
+import { SynapseQueriesContext } from '@/synapse-queries/types'
 import { useSynapseContext } from '@/utils/context/SynapseContext'
 import {
   AccessControlList,
@@ -173,6 +174,22 @@ export function useUpdateOAuthClientACL(
   })
 }
 
+/** The query of an OAuth client's token exchange policy, null when it has none, for `useQuery` or `useQueries`. */
+export function getOAuthClientExchangePolicyQuery(
+  clientId: string,
+  context: Pick<SynapseQueriesContext, 'keyFactory' | 'synapseClient'>,
+) {
+  return {
+    queryKey: context.keyFactory.getOAuthClientExchangePolicyQueryKey(clientId),
+    queryFn: () =>
+      allowNotFoundError(() =>
+        context.synapseClient.openIDConnectServicesClient.getAuthV1Oauth2ClientIdExchangePolicy(
+          { id: clientId },
+        ),
+      ),
+  }
+}
+
 /**
  * Gets an OAuth client's token exchange policy, or null when it has none. Any signed-in user may read
  * one, so a data manager sees the scopes they consent to.
@@ -183,17 +200,10 @@ export function useGetOAuthClientExchangePolicy(
     UseQueryOptions<OAuthClientTokenExchangePolicy | null, SynapseClientError>
   >,
 ) {
-  const { synapseClient, keyFactory } = useSynapseContext()
-
+  const synapseContext = useSynapseContext()
   return useQuery({
     ...options,
-    queryKey: keyFactory.getOAuthClientExchangePolicyQueryKey(clientId),
-    queryFn: () =>
-      allowNotFoundError(() =>
-        synapseClient.openIDConnectServicesClient.getAuthV1Oauth2ClientIdExchangePolicy(
-          { id: clientId },
-        ),
-      ),
+    ...getOAuthClientExchangePolicyQuery(clientId, synapseContext),
   })
 }
 
