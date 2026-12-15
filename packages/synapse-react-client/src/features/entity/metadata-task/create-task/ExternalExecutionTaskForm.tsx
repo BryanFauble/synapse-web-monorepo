@@ -21,6 +21,7 @@ import {
 } from '../utils/constants'
 import CommonTaskFields from './CommonTaskFields'
 import { ComputeTaskFormProps } from './ComputeTaskForm'
+import ProjectSelectorField from './ProjectSelectorField'
 import RunAsConsentField, { useRunAsConsent } from './RunAsConsentField'
 import TaskExecutorField, {
   describeExecutorConsent,
@@ -130,6 +131,13 @@ export default function ExternalExecutionTaskForm(
       />
 
       <Stack sx={{ gap: 3, width: '100%', maxWidth: 700, mx: 'auto' }}>
+        {form.showProjectSelector && (
+          <ProjectSelectorField
+            value={form.selectedProjectId}
+            onChange={form.setSelectedProjectId}
+          />
+        )}
+
         <CommonTaskFields
           dataType={form.dataType}
           onDataTypeChange={form.setDataType}

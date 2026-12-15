@@ -54,6 +54,12 @@ export const CREATE_UPLOAD_TASK_PAGE_TITLE = 'Create New Upload Task'
 export const FILL_IN_UPLOAD_TASK_DETAILS_DESCRIPTION =
   'Fill in New Upload Data Task Details'
 
+export const EXTERNAL_EXECUTION_TASK_CATEGORY_TITLE = 'Run an Executor'
+export const CREATE_EXTERNAL_EXECUTION_TASK_PAGE_TITLE =
+  'Create New External Execution Task'
+export const FILL_IN_EXTERNAL_EXECUTION_TASK_DETAILS_DESCRIPTION =
+  'Fill in New External Execution Task Details'
+
 export const COMPUTE_TASK_TYPE_INPUT_LABEL = 'Compute Task Type'
 
 /** The two supported Compute Data concrete types, in the order they should be presented in the type selector. */

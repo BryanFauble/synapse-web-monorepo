@@ -1,11 +1,25 @@
 import {
+  createMockNextTaskExecutorExchangePolicy,
+  MOCK_NEXT_TASK_EXECUTOR_ID,
+} from '@/mocks/curation/mockCurationTask'
+import {
+  getOAuthClientExchangePolicyHandlers,
+  getTaskExecutorHandlers,
+} from '@/mocks/msw/handlers/curationTaskHandlers'
+import { server } from '@/mocks/msw/server'
+import { MOCK_USER_ID } from '@/mocks/user/mock_user_profile'
+import {
   useCreateCurationTask,
   useGetCurationTaskStatus,
 } from '@/synapse-queries/curation/task/useCurationTask'
 import { useGetEntityPermissions } from '@/synapse-queries/entity/useEntity'
 import { useGetFeatureFlag } from '@/synapse-queries/featureflags/useGetFeatureFlag'
+import { createWrapper } from '@/testutils/TestingLibraryUtils'
 import { FeatureFlagEnum } from '@/utils/featureflag/FeatureFlags'
-import { CurationTask } from '@sage-bionetworks/synapse-client'
+import {
+  CurationTask,
+  ExternalExecutionTaskPropertiesConcreteTypeEnum,
+} from '@sage-bionetworks/synapse-client'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouteObject, RouterProvider } from 'react-router'
@@ -97,7 +111,10 @@ beforeEach(() => {
  * `getMetadataTasksRoutes`: an index route (the task list) as a sibling of a `create` route whose
  * children are the create-task-flow routes.
  */
-function renderHostRouter(initialPath = '/create') {
+function renderHostRouter(
+  initialPath = '/create',
+  { withQueryClient = false } = {},
+) {
   const routes: RouteObject[] = [
     {
       path: '/',
@@ -114,7 +131,10 @@ function renderHostRouter(initialPath = '/create') {
     },
   ]
   const router = createMemoryRouter(routes, { initialEntries: [initialPath] })
-  render(<RouterProvider router={router} />)
+  render(
+    <RouterProvider router={router} />,
+    withQueryClient ? { wrapper: createWrapper() } : undefined,
+  )
   return { router }
 }
 
@@ -235,7 +255,7 @@ describe('getCurationTaskFlowRoutes', () => {
     )
   })
 
-  it('offers no Upload Data task while CURATION_TASK_EXECUTORS is off', async () => {
+  it('offers no Upload Data or Run an Executor task while CURATION_TASK_EXECUTORS is off', async () => {
     // call under test
     renderHostRouter()
 
@@ -243,6 +263,54 @@ describe('getCurationTaskFlowRoutes', () => {
     expect(
       screen.queryByRole('button', { name: /upload data/i }),
     ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /run an executor/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('walks through category picker -> External Execution form -> confirmation, creating the task run as the current user', async () => {
+    mockUseGetFeatureFlag.mockReturnValue(true)
+    mockCreateMutateAsync.mockResolvedValue({ taskId: 77 } as CurationTask)
+    server.use(
+      ...getTaskExecutorHandlers(),
+      ...getOAuthClientExchangePolicyHandlers({
+        policies: [createMockNextTaskExecutorExchangePolicy()],
+      }),
+    )
+    const user = userEvent.setup()
+    const { router } = renderHostRouter('/create', { withQueryClient: true })
+
+    await user.click(
+      await screen.findByRole('button', { name: /run an executor/i }),
+    )
+    await user.type(await screen.findByLabelText(/task name/i), 'config:rapid')
+    await user.type(screen.getByLabelText(/^instructions/i), 'Apply the config')
+    await user.type(
+      screen.getByRole('textbox', { name: /^executor id/i }),
+      MOCK_NEXT_TASK_EXECUTOR_ID,
+    )
+    await screen.findByText('RAPID Sample Sheet')
+    await user.click(screen.getByRole('checkbox', { name: /i consent to/i }))
+
+    // call under test
+    await user.click(screen.getByRole('button', { name: /create/i }))
+
+    expect(await screen.findByText(/task id: 77/i)).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/create/confirmation/77')
+    expect(mockCreateMutateAsync).toHaveBeenCalledWith({
+      projectId: 'syn123',
+      dataType: 'config:rapid',
+      instructions: 'Apply the config',
+      assigneePrincipalId: undefined,
+      dueDate: undefined,
+      taskProperties: {
+        concreteType:
+          ExternalExecutionTaskPropertiesConcreteTypeEnum.org_sagebionetworks_repo_model_curation_execution_ExternalExecutionTaskProperties,
+        executorId: MOCK_NEXT_TASK_EXECUTOR_ID,
+        delegatedExecutorIds: [],
+        runAsPrincipalId: MOCK_USER_ID,
+      },
+    })
   })
 
   it('redirects back to the category picker for an invalid taskId', async () => {

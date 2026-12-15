@@ -51,6 +51,22 @@ describe('CreateTaskCategoryPicker', () => {
     expect(onSelectUpload).toHaveBeenCalled()
   })
 
+  it('calls onSelectExternalExecution when the Run an Executor card is clicked', async () => {
+    const onSelectExternalExecution = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <CreateTaskCategoryPicker
+        onSelectCompute={vi.fn()}
+        onSelectCurate={vi.fn()}
+        onSelectExternalExecution={onSelectExternalExecution}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /run an executor/i }))
+
+    expect(onSelectExternalExecution).toHaveBeenCalled()
+  })
+
   it('leaves out the Upload Data card without onSelectUpload', () => {
     render(
       <CreateTaskCategoryPicker
@@ -65,12 +81,13 @@ describe('CreateTaskCategoryPicker', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('renders the Curate Data, Compute Data and Upload Data cards in that order', () => {
+  it('renders the Curate Data, Compute Data, Upload Data and Run an Executor cards in that order', () => {
     render(
       <CreateTaskCategoryPicker
         onSelectCompute={vi.fn()}
         onSelectCurate={vi.fn()}
         onSelectUpload={vi.fn()}
+        onSelectExternalExecution={vi.fn()}
       />,
     )
 
@@ -78,5 +95,6 @@ describe('CreateTaskCategoryPicker', () => {
     expect(cards[0]).toHaveAccessibleName(/curate data/i)
     expect(cards[1]).toHaveAccessibleName(/compute data/i)
     expect(cards[2]).toHaveAccessibleName(/upload data/i)
+    expect(cards[3]).toHaveAccessibleName(/run an executor/i)
   })
 })

@@ -1,9 +1,11 @@
 import {
   CREATE_COMPUTE_TASK_PAGE_TITLE,
   CREATE_CURATE_TASK_PAGE_TITLE,
+  CREATE_EXTERNAL_EXECUTION_TASK_PAGE_TITLE,
   CREATE_UPLOAD_TASK_PAGE_TITLE,
   FILL_IN_COMPUTE_TASK_DETAILS_DESCRIPTION,
   FILL_IN_CURATE_TASK_DETAILS_DESCRIPTION,
+  FILL_IN_EXTERNAL_EXECUTION_TASK_DETAILS_DESCRIPTION,
   FILL_IN_UPLOAD_TASK_DETAILS_DESCRIPTION,
   BACK_TO_ALL_TASKS_LABEL,
 } from '../utils/constants'
@@ -20,6 +22,7 @@ import ComputeTaskForm from './ComputeTaskForm'
 import CreateTaskCategoryPicker from './CreateTaskCategoryPicker'
 import CreateTaskConfirmation from './CreateTaskConfirmation'
 import CurateTaskForm from './CurateTaskForm'
+import ExternalExecutionTaskForm from './ExternalExecutionTaskForm'
 import UploadTaskForm from './UploadTaskForm'
 import { useGetFeatureFlag } from '@/synapse-queries/featureflags/useGetFeatureFlag'
 import { FeatureFlagEnum } from '@/utils/featureflag/FeatureFlags'
@@ -73,7 +76,7 @@ function CategoryPickerLayoutRoute(props: { exitPath: string }) {
 
 function CategoryPickerRoute() {
   const navigate = useNavigate()
-  const showUploadTasks = useGetFeatureFlag(
+  const showExecutorTasks = useGetFeatureFlag(
     FeatureFlagEnum.CURATION_TASK_EXECUTORS,
   )
   return (
@@ -81,7 +84,12 @@ function CategoryPickerRoute() {
       onSelectCompute={() => void navigate('compute')}
       onSelectCurate={() => void navigate('curate')}
       onSelectUpload={
-        showUploadTasks ? () => void navigate('upload') : undefined
+        showExecutorTasks ? () => void navigate('upload') : undefined
+      }
+      onSelectExternalExecution={
+        showExecutorTasks
+          ? () => void navigate('external-execution')
+          : undefined
       }
     />
   )
@@ -135,6 +143,29 @@ function UploadFormRoute(props: { projectId?: string; exitPath: string }) {
   )
 }
 
+function ExternalExecutionFormRoute(props: {
+  projectId?: string
+  exitPath: string
+}) {
+  const navigate = useNavigate()
+  const showExecutorTasks = useGetFeatureFlag(
+    FeatureFlagEnum.CURATION_TASK_EXECUTORS,
+  )
+  if (!showExecutorTasks) {
+    return null
+  }
+  return (
+    <ExternalExecutionTaskForm
+      projectId={props.projectId}
+      pageTitle={CREATE_EXTERNAL_EXECUTION_TASK_PAGE_TITLE}
+      pageDescription={FILL_IN_EXTERNAL_EXECUTION_TASK_DETAILS_DESCRIPTION}
+      onBack={() => void navigate(-1)}
+      onExit={() => void navigate(props.exitPath)}
+      onCreated={task => void navigate(`../confirmation/${task.taskId}`)}
+    />
+  )
+}
+
 function ConfirmationRoute(props: { exitPath: string }) {
   const { taskId } = useParams<{ taskId: string }>()
   const navigate = useNavigate()
@@ -152,8 +183,8 @@ function ConfirmationRoute(props: { exitPath: string }) {
 
 /**
  * Builds the route objects for the 3-step "Create New Task" wizard: category picker ->
- * compute/curate/upload form -> confirmation. The task itself is created on the step-2-to-step-3 transition (see
- * `ComputeTaskForm`/`CurateTaskForm`/`UploadTaskForm`'s `onCreated`).
+ * compute/curate/upload/External Execution form -> confirmation. The task itself is created on the
+ * step-2-to-step-3 transition (see each form's `onCreated`).
  */
 export function getCurationTaskFlowRoutes(
   options: GetCurationTaskFlowRoutesOptions,
@@ -184,6 +215,12 @@ export function getCurationTaskFlowRoutes(
     {
       path: 'upload',
       element: <UploadFormRoute projectId={projectId} exitPath={exitPath} />,
+    },
+    {
+      path: 'external-execution',
+      element: (
+        <ExternalExecutionFormRoute projectId={projectId} exitPath={exitPath} />
+      ),
     },
   ]
 }
