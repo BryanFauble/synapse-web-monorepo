@@ -110,7 +110,8 @@ export default function ExternalExecutionTaskForm(
       projectId: form.effectiveProjectId,
       dataType: form.dataType.trim() || undefined,
       instructions: form.instructions.trim() || undefined,
-      assigneePrincipalId: form.assigneePrincipalId || undefined,
+      // An empty assignee is no assignee
+      assigneePrincipalId: (form.assigneePrincipalId ?? '') || undefined,
       taskProperties,
     })
     if (isEditMode) {
@@ -148,7 +149,7 @@ export default function ExternalExecutionTaskForm(
           />
           {delegatedExecutorInputs.map((input, index) => (
             <Stack
-              key={index}
+              key={input.id}
               direction="row"
               sx={{ gap: 1, alignItems: 'flex-start' }}
             >

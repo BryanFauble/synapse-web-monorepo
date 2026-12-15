@@ -10,7 +10,7 @@ import {
   TaskExecutorRegistration,
 } from '@sage-bionetworks/synapse-client'
 import { useQueries, UseQueryOptions } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   getTaskExecutorNotFoundMessage,
   TASK_EXECUTOR_NO_EXCHANGE_POLICY_MESSAGE,
@@ -27,11 +27,16 @@ export type TaskExecutorInput = ReturnType<
  * The state of a list of executor ID inputs, the registration each names, and the exchange policy of
  * that registration's OAuth client, which holds the executor's scopes. The registrations are looked
  * up once typing pauses, and an input reports only the registration of the ID currently entered,
- * together with its policy, or null when its client has none.
+ * together with its policy, or null when its client has none. Each input has an `id` that stays the
+ * same while inputs before it are removed.
  */
 export function useTaskExecutorInputs(initialExecutorIds: string[]) {
   const synapseContext = useSynapseContext()
-  const [executorIds, setExecutorIds] = useState(initialExecutorIds)
+  const nextId = useRef(initialExecutorIds.length)
+  const [entries, setEntries] = useState(() =>
+    initialExecutorIds.map((executorId, id) => ({ id, executorId })),
+  )
+  const executorIds = entries.map(entry => entry.executorId)
   const [lookupIds, setLookupIds] = useDebouncedState(
     initialExecutorIds.map(id => id.trim()),
     TASK_EXECUTOR_LOOKUP_DEBOUNCE_MS,
@@ -69,9 +74,9 @@ export function useTaskExecutorInputs(initialExecutorIds: string[]) {
     ),
   })
 
-  function updateExecutorIds(updated: string[]) {
-    setExecutorIds(updated)
-    setLookupIds(updated.map(id => id.trim()))
+  function updateEntries(updated: typeof entries) {
+    setEntries(updated)
+    setLookupIds(updated.map(entry => entry.executorId.trim()))
   }
 
   const inputs = executorIds.map((executorId, index) => {
@@ -81,10 +86,13 @@ export function useTaskExecutorInputs(initialExecutorIds: string[]) {
     const registration = registrations[index]
     const policy = registration ? policyLookup.data : undefined
     return {
+      id: entries[index].id,
       executorId,
       setExecutorId: (value: string) =>
-        updateExecutorIds(
-          executorIds.map((id, i) => (i === index ? value : id)),
+        updateEntries(
+          entries.map((entry, i) =>
+            i === index ? { ...entry, executorId: value } : entry,
+          ),
         ),
       executor: policy !== undefined ? registration : undefined,
       policy,
@@ -97,9 +105,10 @@ export function useTaskExecutorInputs(initialExecutorIds: string[]) {
 
   return {
     inputs,
-    addInput: () => updateExecutorIds([...executorIds, '']),
+    addInput: () =>
+      updateEntries([...entries, { id: nextId.current++, executorId: '' }]),
     removeInput: (index: number) =>
-      updateExecutorIds(executorIds.filter((_, i) => i !== index)),
+      updateEntries(entries.filter((_, i) => i !== index)),
   }
 }
 
