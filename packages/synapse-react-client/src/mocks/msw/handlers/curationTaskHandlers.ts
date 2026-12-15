@@ -17,6 +17,7 @@ import {
   ListTaskRunRequest,
   OAuthClientTokenExchangePolicy,
   TaskBundle,
+  TaskExecutorConsent,
   TaskExecutorRegistration,
   TaskRun,
   TaskRunContext,
@@ -174,36 +175,50 @@ export function getTaskExecutorHandlers({
 }
 
 /**
- * Handlers for a task's runs. A submission's job completes with `runContext.run`, or fails with
- * `submissionErrorMessage` when it is set; a started run returns `runContext.run` with the trigger
- * MANUAL, GET returns `runContext`, and the list pages through `runs`, `pageSize` at a time.
- * Cancelling completes the run with the outcome CANCELLED, as every later GET returns it. Pass spies
- * to assert on what was sent.
+ * Handlers for a task's runs and the consents that let its executors run it. A submission's job
+ * completes with `runContext.run`, or fails with `submissionErrorMessage` when it is set; a started
+ * run returns `runContext.run` with the trigger MANUAL, GET returns `runContext`, and the list pages
+ * through `runs`, `pageSize` at a time. Cancelling completes the run with the outcome CANCELLED, as
+ * every later GET returns it. The task's consents are `consents` until they are revoked, and none
+ * after. Pass spies to assert on what was sent.
  */
 export function getTaskRunHandlers({
   runContext = createMockTaskRunContext(),
   runs = [runContext.run!],
   pageSize = 10,
+  consents = [],
   submissionErrorMessage,
   onSubmit,
   onStart,
   onGet,
   onCancel,
+  onRevokeConsent,
   backendOrigin = getEndpoint(BackendDestinationEnum.REPO_ENDPOINT),
 }: {
   runContext?: TaskRunContext
   runs?: TaskRun[]
   pageSize?: number
+  consents?: TaskExecutorConsent[]
   submissionErrorMessage?: string
   onSubmit?: (taskId: number, request: TaskSubmissionRequest) => void
   onStart?: (taskId: number) => void
   onGet?: (taskId: number, runId: number) => void
   onCancel?: (taskId: number, runId: number) => void
+  onRevokeConsent?: (taskId: number) => void
   backendOrigin?: string
 } = {}) {
   const taskUrl = getCurationTaskUrl(backendOrigin)
   let currentRunContext = runContext
+  let currentConsents = consents
   return [
+    http.get(`${taskUrl}/consent`, () =>
+      HttpResponse.json({ page: currentConsents }),
+    ),
+    http.delete(`${taskUrl}/consent`, ({ params }) => {
+      onRevokeConsent?.(Number(params.taskId))
+      currentConsents = []
+      return new HttpResponse(null, { status: 200 })
+    }),
     // Records the submission, then falls through to its job's handlers.
     http.post(
       `${taskUrl}/submission/async/start`,

@@ -28,6 +28,7 @@ import {
   taskRunColumns,
   useTaskRunTable,
 } from './taskRunTable'
+import TaskExecutorConsentPanel from './TaskExecutorConsentPanel'
 import { getTaskRunPath } from './taskRunPaths'
 import { TaskRunProgress } from './TaskRunStatus'
 
@@ -86,8 +87,9 @@ export type TaskRunListProps = {
 }
 
 /**
- * A task's runs, newest first, a page at a time. The list refreshes while a run on its first page is
- * PENDING or RUNNING. The run-as user of an External Execution task can start a run from here.
+ * A task's runs, newest first, a page at a time, and the consents that let its executors run it. The
+ * list refreshes while a run on its first page is PENDING or RUNNING. The run-as user of an External
+ * Execution task can start a run from here.
  */
 export function TaskRunList(props: TaskRunListProps) {
   const { taskId, onExit } = props
@@ -133,6 +135,7 @@ export function TaskRunList(props: TaskRunListProps) {
         emptyMessage={NO_TASK_RUNS_MESSAGE}
         errorTitle={TASK_RUNS_LOAD_ERROR_TITLE}
       />
+      <TaskExecutorConsentPanel taskId={taskId} task={task} />
     </Stack>
   )
 }

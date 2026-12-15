@@ -5,6 +5,7 @@ import {
   OAuthClientTokenExchangePolicy,
   OAuthScope,
   TaskBundle,
+  TaskExecutorConsent,
   TaskExecutorRegistration,
   TaskRun,
   TaskRunContext,
@@ -305,6 +306,20 @@ export function createMockTaskRunEvents(): TaskRunEvent[] {
     event(7, TaskRunEventType.COMPLETED, { message: 'published the report' }),
     event(8, TaskRunEventType.TOKENS_REVOKED),
   ]
+}
+
+/** Creates a mock consent of MOCK_USER_ID, bound to MOCK_CURATION_TASK_ID, to MOCK_NEXT_TASK_EXECUTOR_ID. */
+export function createMockTaskExecutorConsent(
+  overrides: Partial<TaskExecutorConsent> = {},
+): TaskExecutorConsent {
+  return {
+    taskId: MOCK_CURATION_TASK_ID,
+    principalId: MOCK_USER_ID.toString(),
+    executorId: MOCK_NEXT_TASK_EXECUTOR_ID,
+    grantedOn: '2026-12-01T00:00:00.000Z',
+    expiresOn: '2027-12-01T00:00:00.000Z',
+    ...overrides,
+  }
 }
 
 /** Creates a mock token exchange policy of {@link createMockTaskExecutorRegistration}'s OAuth client. */

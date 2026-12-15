@@ -1284,6 +1284,10 @@ export class KeyFactory {
     return this.getKey('curationTask', taskId, 'runList', 'latest')
   }
 
+  public getCurationTaskConsentListKey(taskId: number) {
+    return this.getKey('curationTask', taskId, 'consentList')
+  }
+
   /** Under {@link getCurationTaskRunKey}, so whatever refreshes the run refreshes its events. */
   public getCurationTaskRunEventListKey(taskId: number, runId: number) {
     return this.getKey('curationTask', taskId, 'run', runId, 'eventList')

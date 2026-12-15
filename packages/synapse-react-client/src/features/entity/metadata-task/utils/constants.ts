@@ -7,6 +7,7 @@ import {
   SampleSheetGenerationExecutionDetailsConcreteTypeEnum,
   SampleSheetGenerationExecutionPropertiesConcreteTypeEnum,
   TaskExecutionDetails,
+  TaskExecutorConsent,
   TaskRun,
   TaskRunEventType,
   TaskRunOutcome,
@@ -410,6 +411,34 @@ export const TASK_RUN_EVENTS_LOAD_ERROR_TITLE =
 export const CANCEL_RUN_LABEL = 'Cancel Run'
 export const KEEP_RUN_LABEL = 'Keep Run'
 export const CANCEL_RUN_DIALOG_TITLE = 'Cancel run'
+
+export const TASK_EXECUTOR_CONSENTS_TITLE = 'Consent'
+export const NO_TASK_EXECUTOR_CONSENTS_MESSAGE =
+  "No executor may act for this task's runs. Its run-as user consents by saving the task."
+export const TASK_EXECUTOR_CONSENTS_LOAD_ERROR_TITLE =
+  "Sorry, we couldn't load the task's consents."
+/** Labels of the consent fields that a task's consent panel shows. */
+export const TASK_EXECUTOR_CONSENT_FIELD_LABELS = {
+  executorId: 'Executor',
+  grantedOn: 'Granted',
+  expiresOn: 'Expires',
+} satisfies Partial<Record<keyof TaskExecutorConsent, string>>
+/** A consent's panel row says how soon it expires once this many days or fewer remain. */
+export const CONSENT_EXPIRY_WARNING_DAYS = 30
+export function getConsentExpiresInMessage(days: number) {
+  if (days <= 0) {
+    return 'Expired'
+  }
+  return `Expires in ${days} ${days === 1 ? 'day' : 'days'}`
+}
+export function getDerivedConsentMessage(sourceTaskId: number) {
+  return `Derived from task ${sourceTaskId}`
+}
+export const REVOKE_CONSENT_LABEL = 'Revoke Consent'
+export const KEEP_CONSENT_LABEL = 'Keep Consent'
+export const REVOKE_CONSENT_DIALOG_TITLE = 'Revoke consent'
+export const REVOKE_CONSENT_WARNING =
+  "Revoking your consent stops this task's runs now, and those of the tasks it created. To consent again, save the task."
 
 export const TASK_RUN_QUEUE_STATE_LABEL = 'State'
 export const ALL_TASK_RUN_STATES_LABEL = 'All states'

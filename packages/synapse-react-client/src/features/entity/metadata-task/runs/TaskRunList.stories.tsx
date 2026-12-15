@@ -1,10 +1,12 @@
 import {
   createMockExternalExecutionTaskBundle,
+  createMockTaskExecutorConsent,
   createMockTaskRun,
   createMockTaskRuns,
   createMockUploadTaskBundle,
   MOCK_CURATION_TASK_ID,
   MOCK_NEXT_TASK_EXECUTOR_ID,
+  MOCK_TASK_RUN_ID,
 } from '@/mocks/curation/mockCurationTask'
 import {
   getCurationTaskHandlers,
@@ -49,7 +51,7 @@ type Story = StoryObj<typeof meta>
 /** An Upload Task's runs in each state, three to a page. */
 export const UploadTaskRuns: Story = {}
 
-/** The run-as user of an External Execution task can start a run. */
+/** The run-as user of an External Execution task can start a run, and revoke the task's consent. */
 export const ExternalTaskRuns: Story = {
   parameters: {
     msw: {
@@ -59,7 +61,17 @@ export const ExternalTaskRuns: Story = {
           backendOrigin: MOCK_REPO_ORIGIN,
         }),
         taskRun: getTaskRunHandlers({
+          consents: [createMockTaskExecutorConsent()],
           runs: [
+            createMockTaskRun({
+              runId: MOCK_TASK_RUN_ID + 1,
+              trigger: TaskRunTrigger.CLIENT,
+              executorId: MOCK_NEXT_TASK_EXECUTOR_ID,
+              externalReference:
+                'Sage-Bionetworks-IT/rapid-infra@0a1b2c3 by octocat',
+              submissionEntityId: undefined,
+              submissionVersionNumber: undefined,
+            }),
             createMockTaskRun({
               trigger: TaskRunTrigger.ON_COMPLETED,
               executorId: MOCK_NEXT_TASK_EXECUTOR_ID,
