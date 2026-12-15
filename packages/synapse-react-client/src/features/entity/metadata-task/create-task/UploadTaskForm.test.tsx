@@ -227,7 +227,7 @@ describe('UploadTaskForm', () => {
       expect(screen.getByText('modify')).toBeInTheDocument()
       expect(getConsentCheckbox()).toBeEnabled()
       expect(getConsentCheckbox()).toHaveAccessibleName(
-        "I consent to rapid-intake (RAPID Intake) acting as me with view, download, and modify for this task's runs",
+        "I consent to rapid-intake (RAPID Intake) acting as me with view, download, and modify for this task's runs. My consent lasts 365 days, and each save of this task renews it.",
       )
     })
 
@@ -370,7 +370,7 @@ describe('UploadTaskForm', () => {
       await user.click(screen.getByTestId(ERROR_CONTACT_INPUT_ID))
       await screen.findByText('RAPID Sample Sheet')
       expect(getConsentCheckbox()).toHaveAccessibleName(
-        "I consent to rapid-intake (RAPID Intake) acting as me with view, download, and modify for this task's runs, and to rapid-samplesheet (RAPID Sample Sheet) acting as me with view and download for the runs of the next tasks it creates",
+        "I consent to rapid-intake (RAPID Intake) acting as me with view, download, and modify for this task's runs, and to rapid-samplesheet (RAPID Sample Sheet) acting as me with view and download for the runs of the next tasks it creates. My consent lasts 365 days, and each save of this task renews it.",
       )
       await user.click(getConsentCheckbox())
 

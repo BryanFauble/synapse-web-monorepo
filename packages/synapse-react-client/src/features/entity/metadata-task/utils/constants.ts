@@ -289,6 +289,9 @@ export const NEXT_TASK_ASSIGNEE_LABEL = 'Next Task Assignee'
 export const NEXT_TASK_ASSIGNEE_DESCRIPTION =
   'Optional. The person or team assigned to each next task.'
 
+/** How long a run-as user's consent to a task's executors lasts from each save of the task. */
+export const RUN_AS_CONSENT_LIFETIME_DAYS = 365
+const RUN_AS_CONSENT_LIFETIME_SENTENCE = `My consent lasts ${RUN_AS_CONSENT_LIFETIME_DAYS} days, and each save of this task renews it.`
 export const RUN_AS_LABEL = 'Runs As'
 export const RUN_AS_DESCRIPTION =
   "The executor acts as you for this task's runs. Saving the task records your consent."
@@ -302,15 +305,13 @@ export function getRunAsConsentLabel(
   executorConsent: string,
   nextTaskExecutorConsent?: string,
 ) {
-  const consent = `I consent to ${executorConsent} for this task's runs`
-  return nextTaskExecutorConsent
-    ? `${consent}, and to ${nextTaskExecutorConsent} for the runs of the next tasks it creates`
-    : consent
+  const consent = nextTaskExecutorConsent
+    ? `I consent to ${executorConsent} for this task's runs, and to ${nextTaskExecutorConsent} for the runs of the next tasks it creates`
+    : `I consent to ${executorConsent} for this task's runs`
+  return `${consent}. ${RUN_AS_CONSENT_LIFETIME_SENTENCE}`
 }
 export const RUN_AS_REPLACED_WARNING =
   'This task runs as another user. Saving it makes you the run-as user in their place.'
-/** How long a run-as user's consent to a task's executors lasts from each save of the task. */
-export const RUN_AS_CONSENT_LIFETIME_DAYS = 365
 
 export const EXTERNAL_EXECUTION_EXECUTOR_ID_LABEL = 'Executor ID'
 export const EXTERNAL_EXECUTION_EXECUTOR_ID_DESCRIPTION =
@@ -336,7 +337,7 @@ export function getExternalExecutionConsentLabel(
   const consent = delegatedExecutorConsents.length
     ? `I consent to ${executorConsent} for this task's runs, and ${delegatedConsent} for the runs of the tasks it creates`
     : `I consent to ${executorConsent} for this task's runs`
-  return `${consent}. My consent lasts ${RUN_AS_CONSENT_LIFETIME_DAYS} days, and each save of this task renews it.`
+  return `${consent}. ${RUN_AS_CONSENT_LIFETIME_SENTENCE}`
 }
 
 // Task runs
